@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101827">
+<title>Ayesha Digital Audio Studio</title>
+<style>
+:root{--bg:#0b1220;--panel:#131f32;--panel2:#1a2940;--line:#2b3b55;--text:#edf4ff;--muted:#9aabc2;--cyan:#36d6df;--blue:#5688ff;--green:#4bd69a;--red:#ff657a}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#09111e,#111d31 55%,#101827);color:var(--text);font:14px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#0b1423eF;position:sticky;top:0;z-index:5}
+.brand{font-size:19px;font-weight:800;letter-spacing:.2px}.brand span{color:var(--cyan)}.sub{font-size:11px;color:var(--muted);margin-top:3px}
+.status{color:var(--green);font-size:12px}
+main{max-width:1150px;margin:auto;padding:18px;display:grid;gap:14px}
+.panel{background:linear-gradient(145deg,var(--panel),#111c2d);border:1px solid var(--line);border-radius:15px;padding:15px;box-shadow:0 10px 28px #0002}
+h2{font-size:15px;margin:0 0 12px}h3{font-size:13px;color:var(--muted);margin:14px 0 8px}
+.toolbar,.controls,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+button,.filelabel{background:var(--panel2);color:var(--text);border:1px solid #344966;border-radius:9px;padding:10px 13px;font-weight:650;cursor:pointer}
+button:hover,.filelabel:hover{border-color:var(--cyan);background:#203650}button.primary{background:linear-gradient(110deg,#247dce,#4266db);border:0}button.good{background:#176b55;border:0}button.danger{background:#733044;border:0}button:disabled{opacity:.4;cursor:not-allowed}
+input[type=file]{display:none}input[type=range]{accent-color:var(--cyan);width:100%}
+label{color:var(--muted);font-size:12px;display:block;margin-bottom:5px}.field{min-width:130px;flex:1}
+#waveWrap{background:#081321;border:1px solid #263a55;border-radius:12px;overflow:hidden;position:relative}
+canvas{display:block;width:100%;height:190px;touch-action:pan-y}
+.timebar{display:flex;justify-content:space-between;color:var(--muted);font:12px ui-monospace,monospace;margin-top:8px}
+#selectionInfo{color:var(--cyan);font-size:12px;margin-top:7px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.controlcard{background:#0e1929;border:1px solid var(--line);padding:11px;border-radius:11px}
+.controlcard button{width:100%;margin-top:6px}
+.note{color:var(--muted);font-size:12px;line-height:1.5}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#203650;color:white;padding:11px 16px;border-radius:10px;display:none;z-index:10;box-shadow:0 8px 25px #0007}
+.meter{height:7px;background:#26364d;border-radius:9px;overflow:hidden;margin-top:8px}.meter div{height:100%;width:0;background:linear-gradient(90deg,var(--green),var(--cyan))}
+@media(max-width:700px){main{padding:10px}.grid{grid-template-columns:repeat(2,1fr)}header{padding:13px}.brand{font-size:17px}canvas{height:160px}.panel{padding:12px}}
+@media(max-width:390px){.grid{grid-template-columns:1fr 1fr}button,.filelabel{padding:9px 10px}}
+</style>
+</head>
+<body>
+<header>
+ <div><div class="brand">AYESHA DIGITAL <span>AUDIO STUDIO</span></div><div class="sub">Record • Edit • Enhance • Export</div></div>
+ <div class="status" id="status">● Ready</div>
+</header>
+<main>
+ <section class="panel">
+  <h2>1. Import & Record</h2>
+  <div class="toolbar">
+   <label class="filelabel" for="audioFile">＋ Open Audio</label><input id="audioFile" type="file" accept="audio/*">
+   <button class="good" id="recordBtn">● Record</button>
+   <button class="danger" id="stopRecordBtn" disabled>■ Stop Recording</button>
+   <button id="newBtn">New / Clear</button>
+  </div>
+  <p class="note">Choose an audio file from your device or record using your microphone. Microphone access requires HTTPS (GitHub Pages provides HTTPS) and your permission.</p>
+ </section>
+
+ <section class="panel">
+  <h2>2. Waveform Editor</h2>
+  <div id="waveWrap"><canvas id="wave" width="1200" height="260"></canvas></div>
+  <div class="timebar"><span id="currentTime">00:00.00</span><span id="duration">00:00.00</span></div>
+  <div id="selectionInfo">Tap or drag on waveform to select a region.</div>
+  <div class="toolbar" style="margin-top:12px">
+   <button class="primary" id="playBtn" disabled>▶ Play</button>
+   <button id="pauseBtn" disabled>Ⅱ Pause</button>
+   <button id="stopBtn" disabled>■ Stop</button>
+   <button id="selectAllBtn" disabled>Select All</button>
+   <button id="clearSelectionBtn" disabled>Clear Selection</button>
+  </div>
+  <div class="row" style="margin-top:12px">
+   <div class="field"><label>Playback volume</label><input id="playVolume" type="range" min="0" max="150" value="100"></div>
+   <div class="field"><label>Playback speed <span id="speedValue">1.00×</span></label><input id="speed" type="range" min="50" max="150" value="100"></div>
+  </div>
+ </section>
+
+ <section class="panel">
+  <h2>3. Edit & Enhance</h2>
+  <div class="grid">
+   <div class="controlcard"><b>Trim</b><p class="note">Keep only selected audio.</p><button id="trimBtn" disabled>Trim Selection</button></div>
+   <div class="controlcard"><b>Cut</b><p class="note">Remove selected region.</p><button id="cutBtn" disabled>Cut Selection</button></div>
+   <div class="controlcard"><b>Fade In</b><p class="note">Smoothly raise volume.</p><button id="fadeInBtn" disabled>Apply Fade In</button></div>
+   <div class="controlcard"><b>Fade Out</b><p class="note">Smoothly lower volume.</p><button id="fadeOutBtn" disabled>Apply Fade Out</button></div>
+   <div class="controlcard"><b>Normalize</b><p class="note">Raise peak to target level.</p><button id="normalizeBtn" disabled>Normalize</button></div>
+   <div class="controlcard"><b>Amplify</b><p class="note">Change audio gain.</p><button id="amplifyBtn" disabled>Apply Gain</button></div>
+   <div class="controlcard"><b>Reverse</b><p class="note">Reverse selected audio.</p><button id="reverseBtn" disabled>Reverse</button></div>
+   <div class="controlcard"><b>Silence</b><p class="note">Mute selected region.</p><button id="silenceBtn" disabled>Silence</button></div>
+  </div>
+  <div class="row" style="margin-top:14px">
+   <div class="field"><label>Gain: <span id="gainValue">100%</span></label><input id="gain" type="range" min="0" max="300" value="100"></div>
+   <div class="field"><label>Noise reduction (basic): <span id="noiseValue">0%</span></label><input id="noise" type="range" min="0" max="80" value="0"></div>
+  </div>
+  <button id="noiseBtn" style="margin-top:10px" disabled>Apply Basic Noise Reduction</button>
+  <p class="note">Noise reduction here is a simple noise-gate style process, not studio-grade spectral denoising. Always keep an original copy before destructive edits.</p>
+ </section>
+
+ <section class="panel">
+  <h2>4. Export Audio</h2>
+  <div class="toolbar">
+   <button class="primary" id="exportWavBtn" disabled>⬇ Export WAV</button>
+   <button id="exportMp3Btn" disabled>MP3: Not built-in</button>
+  </div>
+  <p class="note">WAV export is processed in your browser. MP3 encoding needs an additional encoder library/server; this starter version exports uncompressed WAV.</p>
+  <div class="meter"><div id="meterFill"></div></div>
+  <p class="note" id="fileInfo">No audio loaded. Your audio stays in this browser tab; it is not uploaded to a server.</p>
+ </section>
+ <footer class="note" style="text-align:center;padding:5px">Ayesha Digital Audio Studio • Browser-based editor • Use headphones for monitoring</footer>
+</main>
+<div id="toast"></div>
+<script>
+(()=> {
+ const $=id=>document.getElementById(id);
+ const canvas=$('wave'),ctx=canvas.getContext('2d');
+ let audioCtx=null, buffer=null, source=null, gainNode=null, mediaRecorder=null, chunks=[];
+ let startedAt=0, pausedAt=0, isPlaying=false, selection=null, raf=0, recordingStream=null;
+ const enabledIds=['playBtn','pauseBtn','stopBtn','selectAllBtn','clearSelectionBtn','trimBtn','cutBtn','fadeInBtn','fadeOutBtn','normalizeBtn','amplifyBtn','reverseBtn','silenceBtn','noiseBtn','exportWavBtn'];
+ function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2600)}
+ function setStatus(s){$('status').textContent='● '+s}
+ function fmt(t){if(!isFinite(t))t=0;let m=Math.floor(t/60),s=(t%60).toFixed(2);return String(m).padStart(2,'0')+':'+String(s).padStart(5,'0')}
+ function setEnabled(v){enabledIds.forEach(id=>$(id).disabled=!v)}
+ function ensureCtx(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();return audioCtx}
+ function cloneBuffer(b){let c=ensureCtx().createBuffer(b.numberOfChannels,b.length,b.sampleRate);for(let i=0;i<b.numberOfChannels;i++)c.copyToChannel(b.getChannelData(i),i);return c}
+ function draw(){
+  const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);ctx.fillStyle='#081321';ctx.fillRect(0,0,w,h);
+  for(let i=1;i<5;i++){ctx.strokeStyle='#1b2c42';ctx.beginPath();ctx.moveTo(0,h*i/5);ctx.lineTo(w,h*i/5);ctx.stroke()}
+  if(!buffer){ctx.fillStyle='#8094ae';ctx.font='20px system-ui';ctx.textAlign='center';ctx.fillText('Open an audio file or record to begin',w/2,h/2);return}
+  const data=buffer.getChannelData(0),step=Math.max(1,Math.floor(data.length/w)),mid=h/2;
+  ctx.fillStyle='#35cbd7';
+  for(let x=0;x<w;x++){let min=1,max=-1;for(let j=0;j<step;j++){let v=data[x*step+j]||0;if(v<min)min=v;if(v>max)max=v}let y1=mid-max*mid*.88,y2=mid-min*mid*.88;ctx.fillRect(x,y1,1,Math.max(1,y2-y1))}
+  if(selection){let a=selection.start/buffer.duration*w,b=selection.end/buffer.duration*w;ctx.fillStyle='#5688ff33';ctx.fillRect(a,0,b-a,h);ctx.strokeStyle='#7ca1ff';ctx.lineWidth=2;ctx.strokeRect(a,1,b-a,h-2)}
+  if(isPlaying){let x=(getPlayTime()/buffer.duration)*w;ctx.strokeStyle='#ffcf66';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}
+ }
+ function getPlayTime(){return isPlaying?Math.min(buffer.duration,pausedAt+(audioCtx.currentTime-startedAt)):pausedAt}
+ function updateInfo(){if(!buffer)return;$('duration').textContent=fmt(buffer.duration);$('currentTime').textContent=fmt(getPlayTime());$('fileInfo').textContent=`${buffer.numberOfChannels} channel(s) • ${buffer.sampleRate} Hz • ${buffer.duration.toFixed(2)} seconds`;draw()}
+ function frame(){if(isPlaying){updateInfo();raf=requestAnimationFrame(frame)}}
+ function stopPlayback(){if(source){try{source.stop()}catch(e){}source.disconnect();source=null}isPlaying=false;cancelAnimationFrame(raf);pausedAt=0;$('playBtn').textContent='▶ Play';updateInfo()}
+ function play(){
+  if(!buffer)return;ensureCtx();if(isPlaying)return;
+  source=audioCtx.createBufferSource();source.buffer=buffer;source.playbackRate.value=Number($('speed').value)/100;
+  gainNode=audioCtx.createGain();gainNode.gain.value=Number($('playVolume').value)/100;source.connect(gainNode).connect(audioCtx.destination);
+  startedAt=audioCtx.currentTime;source.start(0,Math.min(pausedAt,buffer.duration));isPlaying=true;$('playBtn').textContent='▶ Playing';source.onended=()=>{if(isPlaying){isPlaying=false;pausedAt=0;$('playBtn').textContent='▶ Play';updateInfo()}};frame();
+ }
+ function pause(){if(!isPlaying)return;pausedAt=getPlayTime();stopSourceOnly();$('playBtn').textContent='▶ Play';updateInfo()}
+ function stopSourceOnly(){if(source){try{source.stop()}catch(e){}source.disconnect();source=null}isPlaying=false;cancelAnimationFrame(raf)}
+ function loadBuffer(b,name='Audio'){stopPlayback();buffer=b;selection=null;pausedAt=0;setEnabled(true);$('selectionInfo').textContent='Tap or drag on waveform to select a region.';$('fileInfo').textContent=name;updateInfo();setStatus('Audio loaded');}
+ $('audioFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{setStatus('Loading');let ab=await f.arrayBuffer();let b=await ensureCtx().decodeAudioData(ab);loadBuffer(b,`${f.name} • ${(f.size/1024/1024).toFixed(2)} MB`);toast('Audio loaded successfully')}catch(err){toast('Could not decode this audio format')}e.target.value=''});
+ $('recordBtn').onclick=async()=>{try{recordingStream=await navigator.mediaDevices.getUserMedia({audio:true});chunks=[];mediaRecorder=new MediaRecorder(recordingStream);mediaRecorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};mediaRecorder.onstop=async()=>{let blob=new Blob(chunks,{type:mediaRecorder.mimeType||'audio/webm'});try{let b=await ensureCtx().decodeAudioData(await blob.arrayBuffer());loadBuffer(b,'Microphone recording');toast('Recording ready to edit')}catch(e){toast('Recording could not be decoded on this browser')}recordingStream.getTracks().forEach(t=>t.stop());recordingStream=null};mediaRecorder.start();$('recordBtn').disabled=true;$('stopRecordBtn').disabled=false;setStatus('Recording')}catch(e){toast('Microphone permission was denied or unavailable')}}
+ $('stopRecordBtn').onclick=()=>{if(mediaRecorder&&mediaRecorder.state!=='inactive'){mediaRecorder.stop();$('recordBtn').disabled=false;$('stopRecordBtn').disabled=true;setStatus('Processing recording')}}
+ $('playBtn').onclick=play;$('pauseBtn').onclick=pause;$('stopBtn').onclick=stopPlayback;
+ $('playVolume').oninput=()=>{if(gainNode)gainNode.gain.value=Number($('playVolume').value)/100};
+ $('speed').oninput=()=>{$('speedValue').textContent=(Number($('speed').value)/100).toFixed(2)+'×';if(isPlaying){let t=getPlayTime();stopSourceOnly();pausedAt=t;play()}};
+ $('selectAllBtn').onclick=()=>{if(buffer){selection={start:0,end:buffer.duration};$('selectionInfo').textContent='Entire audio selected';draw()}};
+ $('clearSelectionBtn').onclick=()=>{selection=null;$('selectionInfo').textContent='Selection cleared';draw()};
+ function getRange(){return selection&&selection.end-selection.start>.005?selection:{start:0,end:buffer.duration}}
+ function replaceRegion(transform,keepOutside=true){
+  if(!buffer)return;let r=getRange(),sr=buffer.sampleRate,start=Math.floor(r.start*sr),end=Math.floor(r.end*sr),n=end-start;
+  let outLen=keepOutside?buffer.length-n:n;if(outLen<1){toast('Selection is empty');return}
+  let out=ensureCtx().createBuffer(buffer.numberOfChannels,outLen,sr);
+  for(let ch=0;ch<buffer.numberOfChannels;ch++){let src=buffer.getChannelData(ch),dst=out.getChannelData(ch);
+   if(keepOutside){dst.set(src.subarray(0,start),0);dst.set(src.subarray(end),start);if(transform)transform(dst,start,Math.min(dst.length,start+n),src,start,end,ch)}
+   else {dst.set(src.subarray(start,end));if(transform)transform(dst,0,dst.length,src,start,end,ch)}
+  }
+  loadBuffer(out,'Edited audio');toast('Edit applied');
+ }
+ $('trimBtn').onclick=()=>replaceRegion(null,false);
+ $('cutBtn').onclick=()=>replaceRegion(null,true);
+ $('fadeInBtn').onclick=()=>replaceRegion((d,a,b)=>{let n=b-a;for(let i=a;i<b;i++)d[i]*=(i-a)/Math.max(1,n-1)},false);
+ $('fadeOutBtn').onclick=()=>replaceRegion((d,a,b)=>{let n=b-a;for(let i=a;i<b;i++)d[i]*=(b-i)/Math.max(1,n-1)},false);
+ $('normalizeBtn').onclick=()=>{let r=getRange(),max=0;for(let c=0;c<buffer.numberOfChannels;c++){let d=buffer.getChannelData(c);for(let i=Math.floor(r.start*buffer.sampleRate);i<Math.floor(r.end*buffer.sampleRate);i++)max=Math.max(max,Math.abs(d[i]))}if(!max){toast('No audio peak found');return}let gain=.98/max;replaceRegion((d,a,b)=>{for(let i=a;i<b;i++)d[i]*=gain},false)};
+ $('gain').oninput=()=>$('gainValue').textContent=$('gain').value+'%';
+ $('amplifyBtn').onclick=()=>{let g=Number($('gain').value)/100;replaceRegion((d,a,b)=>{for(let i=a;i<b;i++)d[i]*=g},false)};
+ $('reverseBtn').onclick=()=>replaceRegion((d,a,b)=>{let x=d.slice(a,b).reverse();d.set(x,a)},false);
+ $('silenceBtn').onclick=()=>replaceRegion((d,a,b)=>d.fill(0,a,b),false);
+ $('noise').oninput=()=>$('noiseValue').textContent=$('noise').value+'%';
+ $('noiseBtn').onclick=()=>{let threshold=Number($('noise').value)/100*.08;if(threshold<=0){toast('Increase the reduction amount first');return}replaceRegion((d,a,b)=>{for(let i=a;i<b;i++)if(Math.abs(d[i])<threshold)d[i]=0},false)};
+ // Touch and mouse selection on waveform
+ let dragging=false,anchor=0;
+ function pointTime(e){let rect=canvas.getBoundingClientRect(),x=(e.clientX-rect.left)/rect.width;return Math.max(0,Math.min(buffer.duration,x*buffer.duration))}
+ canvas.addEventListener('pointerdown',e=>{if(!buffer)return;dragging=true;anchor=pointTime(e);selection={start:anchor,end:anchor};canvas.setPointerCapture(e.pointerId)});
+ canvas.addEventListener('pointermove',e=>{if(!dragging||!buffer)return;let t=pointTime(e);selection={start:Math.min(anchor,t),end:Math.max(anchor,t)};$('selectionInfo').textContent=`Selected ${fmt(selection.start)} – ${fmt(selection.end)}`;draw()});
+ canvas.addEventListener('pointerup',()=>{dragging=false;if(selection&&selection.end-selection.start<.02){selection=null;$('selectionInfo').textContent='Playhead position selected; drag to select a region.'}draw()});
+ function wavBlob(b){let channels=b.numberOfChannels,samples=b.length,bytes=44+samples*channels*2,ab=new ArrayBuffer(bytes),v=new DataView(ab),p=0;function str(s){for(let i=0;i<s.length;i++)v.setUint8(p++,s.charCodeAt(i))}function u32(x){v.setUint32(p,x,true);p+=4}function u16(x){v.setUint16(p,x,true);p+=2}
+  str('RIFF');u32(bytes-8);str('WAVE');str('fmt ');u32(16);u16(1);u16(channels);u32(b.sampleRate);u32(b.sampleRate*channels*2);u16(channels*2);u16(16);str('data');u32(bytes-44);
+  let data=Array.from({length:channels},(_,c)=>b.getChannelData(c));for(let i=0;i<samples;i++)for(let c=0;c<channels;c++){let s=Math.max(-1,Math.min(1,data[c][i]));v.setInt16(p,s<0?s*32768:s*32767,true);p+=2}return new Blob([ab],{type:'audio/wav'})
+ }
+ $('exportWavBtn').onclick=()=>{try{let blob=wavBlob(buffer),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ayesha-audio-studio.wav';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);toast('WAV export started')}catch(e){toast('Export failed: audio may be too large for device memory')}};
+ $('exportMp3Btn').onclick=()=>toast('MP3 export is not included in this starter version');
+ $('newBtn').onclick=()=>{stopPlayback();buffer=null;selection=null;setEnabled(false);$('duration').textContent='00:00.00';$('currentTime').textContent='00:00.00';$('fileInfo').textContent='No audio loaded.';draw();setStatus('Ready')};
+ $('newBtn').click();draw();
+})();
+</script>
+</body>
+</html>
